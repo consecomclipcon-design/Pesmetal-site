@@ -10,11 +10,14 @@ export const headers=['NOME','TELEFONE','DATA','MODELO','STATUS','ORÇAMENTO TOT
 export function template():Sheet{
  const s=emptySheet('Controle de serviços');s.rows[0]=headers;s.rows[1]=['MÊS'];s.widths=[160,140,120,145,130,145,145,90,90,490];s.frozenRows=2;
  for(let c=0;c<10;c++){s.formats[key(0,c)]={bg:'#15191b',color:'#ffffff',bold:true,align:'center'};s.formats[key(1,c)]={bg:'#41484b',color:'#ffffff',bold:true,align:'center'}}
- for(let r=2;r<25;r++){s.formats[key(r,0)]={bg:'#78e454',bold:true};for(const c of [5,6])s.formats[key(r,c)]={num:'currency',align:'right',bold:true};s.formats[key(r,2)]={num:'date',align:'center'}}
+ for(let r=2;r<25;r++){s.formats[key(r,0)]={bg:'#2be715',bold:true};for(const c of [5,6])s.formats[key(r,c)]={num:'currency',align:'right',bold:true};s.formats[key(r,1)]={num:'text'};s.formats[key(r,2)]={num:'date',align:'center'}}
  s.dropdowns={'col:4':['Orçamento','Em produção','Aguardando','Entregue','Cancelado'],'col:7':['SIM','NÃO'],'col:8':['OK','PENDENTE','PARCIAL']};return s
 }
-export function parseCell(s:string):Cell{
- if(s==='')return null;if(s.startsWith('='))return s;
+export function parseCell(s:string,format?:Format['num']):Cell{
+ if(s==='')return null;if(s.startsWith('='))return s;if(format==='text')return s;
+ if(format==='currency'||/^R\$\s*/.test(s)){const raw=s.replace(/^R\$\s*/,'').trim();const num=Number(raw.includes(',')?raw.replace(/\./g,'').replace(',','.'):raw);if(raw&&Number.isFinite(num))return num;}
+ if(format==='percent'&&s.endsWith('%')){const num=Number(s.slice(0,-1).replace(',','.'));if(Number.isFinite(num))return num/100;}
+ if(format==='date'&&/^\d{2}\/\d{2}\/\d{4}$/.test(s)){const [d,m,y]=s.split('/').map(Number);const date=new Date(Date.UTC(y,m-1,d));if(date.getUTCDate()===d&&date.getUTCMonth()===m-1)return (date.getTime()-Date.UTC(1899,11,30))/86400000;}
  if(/^-?\d+([.,]\d+)?$/.test(s)&&!/^0\d/.test(s)&&s.length<15){const n=Number(s.replace(',','.'));if(Number.isFinite(n))return n}
  return s
 }
@@ -48,6 +51,6 @@ export function displayCell(s:Sheet,r:number,c:number):string{
  if(typeof v==='number'&&f?.num==='currency')return v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
  if(typeof v==='number'&&f?.num==='percent')return v.toLocaleString('pt-BR',{style:'percent'});
  if(typeof v==='number'&&f?.num==='date')return new Date(Date.UTC(1899,11,30)+v*86400000).toLocaleDateString('pt-BR',{timeZone:'UTC'});
- if(typeof v==='number')return v.toLocaleString('pt-BR',{maximumFractionDigits:10});return String(v)
+ if(typeof v==='number'&&f?.num==='number')return v.toLocaleString('pt-BR',{maximumFractionDigits:10});return String(v)
 }
 export const inputValue=(v:Cell|undefined)=>v==null?'':String(v);
